@@ -47,7 +47,6 @@ import com.offsec.nethunter.utils.NhPaths;
 import com.offsec.nethunter.utils.PermissionCheck;
 import com.offsec.nethunter.utils.SharePrefTag;
 import com.offsec.nethunter.utils.ShellExecuter;
-import com.offsec.nethunter.wifi.WifiSessionGuard;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -740,7 +739,6 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
     private void setupDrawerContent(NavigationView navigationView) {
         navigationView.setNavigationItemSelectedListener(
                 menuItem -> {
-                    if (!canOpenModule(menuItem.getItemId())) return false;
                     // only change it if is not the same as the last one
                     if (lastSelectedMenuItem != menuItem) {
                         //remove last
@@ -766,7 +764,6 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
     private void setupDrawerContentWear(NavigationView navigationViewWear) {
         navigationViewWear.setNavigationItemSelectedListener(
                 menuItem -> {
-                    if (!canOpenModule(menuItem.getItemId())) return false;
                     // only change it if is not the same as the last one
                     if (lastSelectedMenuItem != menuItem) {
                         //remove last
@@ -811,17 +808,7 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         menu.findItem(R.id.wifi_item).setEnabled(true);
     }
 
-    private boolean canOpenModule(int itemId) {
-        if (itemId == R.id.eviltwin_item || itemId == R.id.wps_item
-                || itemId == R.id.wifipumpkin_item || itemId == R.id.macchanger_item
-                || itemId == R.id.createchroot_item) {
-            return WifiSessionGuard.allowMutation(this);
-        }
-        return true;
-    }
-
     private void changeDrawer(int itemId) {
-        if (!canOpenModule(itemId)) return;
         FragmentManager fragmentManager = getSupportFragmentManager();
         if (itemId == R.id.nethunter_item) {
             changeFragment(fragmentManager, NetHunterFragment.newInstance(itemId));

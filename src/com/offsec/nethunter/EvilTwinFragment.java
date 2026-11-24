@@ -1,9 +1,5 @@
 package com.offsec.nethunter;
 
-import com.offsec.nethunter.wifi.WifiCommands;
-import com.offsec.nethunter.wifi.WifiSessionGuard;
-import com.offsec.nethunter.wifi.WifiSessionState;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -287,11 +283,11 @@ public class EvilTwinFragment extends Fragment {
             appendLog("[-] No interface available. Please check your WiFi adapter.");
             return;
         }
-        final String selectedInterface;
-        try { selectedInterface = WifiCommands.iface(selectedObj.toString().split(" ")[0]); }
-        catch (IllegalArgumentException e) { appendLog("[-] " + e.getMessage()); return; }
-        final WifiSessionState.LegacyOperation operation = WifiSessionGuard.reserveMutation(requireContext());
-        if (operation == null) return;
+        final String selectedInterface = selectedObj.toString().split(" ")[0];
+        if (!ShellExecuter.isValidInterfaceName(selectedInterface)) {
+            appendLog("[-] Invalid wireless interface.");
+            return;
+        }
         scanButton.setText("SCANNING... (10s)");
         scanButton.setEnabled(false);
         new Thread(() -> {
@@ -364,7 +360,7 @@ if (_iwInfo.contains("type monitor")) {
                 String verifyMode = exe.RunAsRootOutput("iw dev " + selectedInterface + " info 2>/dev/null | grep type | awk '{print $2}'");
                 Log.d("EvilTwin", "Before airodump - interface mode: '" + verifyMode + "'");
                 exe.RunAsChrootReturnValue("timeout --signal=TERM --kill-after=2 10 airodump-ng --band abg --output-format csv -w /sdcard/scan "
-                        + WifiCommands.quote(WifiCommands.iface(selectedInterface)) + " > /dev/null 2>&1");
+                        + ShellExecuter.shellEscape(selectedInterface) + " > /dev/null 2>&1");
                 
                 Log.d("EvilTwin", "Scan finished, parsing CSV...");
                 String csvData = exe.RunAsRootOutput("awk -F, 'BEGIN {is_ap=1} /Station MAC/ {is_ap=0} is_ap && /^[0-9A-Fa-f]{2}:/ {gsub(/^[ \\t]+|[ \\t]+$/, \"\", $14); ssid = ($14 == \"\") ? \"HIDDEN\" : $14; printf \"%s|%s|%s\\n\", $1, $4, ssid}' /sdcard/scan-01.csv");
@@ -406,7 +402,6 @@ if (_iwInfo.contains("type monitor")) {
             } catch (Exception e) {
                 Log.e("EvilTwin", "Scan error: " + e.getMessage());
             } finally {
-                operation.close();
                 scanActivity.runOnUiThread(() -> {
                     if (!isAdded() || getView() != scanView) return;
                     scanButton.setText("SCAN NETWORKS");
@@ -436,7 +431,6 @@ if (_iwInfo.contains("type monitor")) {
     }
 
     private void startAttack() {
-        if (!WifiSessionGuard.allowMutation(requireContext())) return;
         EvilTwinView.post(() -> {
             int targetY = EvilTwinScroll.getBottom();
             EvilTwinScroll.smoothScrollTo(0, targetY);
@@ -719,7 +713,6 @@ if (_iwInfo.contains("type monitor")) {
 
     // NH_PATCH_ET_STOP: revert monitor mode + reset interfaces on stop
     private void _revertMonitorMode() {
-        if (getContext() == null || !WifiSessionGuard.allowMutation(requireContext())) return;
         new Thread(() -> {
             try {
                 ShellExecuter exe = new ShellExecuter();

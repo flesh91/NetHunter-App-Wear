@@ -14,7 +14,6 @@ public final class WifiSessionState {
     private static long lastLogPublish;
     // Restored Activity intents must not match a new process's first session.
     private static long generation = System.currentTimeMillis();
-    private static int legacyOperations;
 
     private WifiSessionState() { }
     public static LiveData<Snapshot> live() { return LIVE; }
@@ -34,7 +33,7 @@ public final class WifiSessionState {
     }
 
     private static boolean begin(String iface, boolean cancellable, WifiSessionRequest request) {
-        if (current.active || legacyOperations > 0) return false;
+        if (current.active) return false;
         List<WifiNetwork> networks = current.networks;
         current = new Snapshot();
         current.networks = networks;
@@ -45,26 +44,6 @@ public final class WifiSessionState {
         current.cancellable = cancellable;
         publish();
         return true;
-    }
-
-    /** Reserve before dispatching a legacy scan, including its adapter preparation. */
-    static synchronized LegacyOperation reserveLegacyOperation() {
-        if (current.active) return null;
-        legacyOperations++;
-        return new LegacyOperation();
-    }
-
-    public static final class LegacyOperation implements AutoCloseable {
-        private boolean closed;
-        private LegacyOperation() { }
-
-        @Override public void close() {
-            synchronized (WifiSessionState.class) {
-                if (closed) return;
-                closed = true;
-                legacyOperations--;
-            }
-        }
     }
 
     public static synchronized void requestStop() {
