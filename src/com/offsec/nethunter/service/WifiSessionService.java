@@ -20,7 +20,6 @@ import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.offsec.nethunter.AppNavHomeActivity;
-import com.offsec.nethunter.Executor.ChrootManagerExecutor;
 import com.offsec.nethunter.R;
 import com.offsec.nethunter.WifiSessionActivity;
 import com.offsec.nethunter.wifi.WifiSessionEngine;
@@ -42,7 +41,6 @@ public final class WifiSessionService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
 
     public static void start(Context context, WifiSessionRequest request) {
-        if (ChrootManagerExecutor.isMutating()) throw new IllegalStateException(context.getString(R.string.wifi_chroot_busy));
         if (!WifiSessionState.begin(request)) throw new IllegalStateException(context.getString(R.string.wifi_busy));
         try {
             ContextCompat.startForegroundService(context, request.write(new Intent(context, WifiSessionService.class))

@@ -61,7 +61,9 @@ The session activity observes immutable request metadata and the service's sessi
 
 After an interrupted process, use **Restore interrupted session** with the original adapter/chroot available. Starting a new session also attempts recovery first. Recovery stops owned processes before restoring the radio, then archives readable orphaned captures as unverified. It avoids duplicate archival after interrupted cleanup. Unreadable, oversized, or otherwise unarchivable output stays in its session directory and is reported for inspection. Recovery does not restart scanning or transmission.
 
-NetHunter launch guards cover EvilTwin, WPS, WiFiPumpkin, MAC changes, custom commands, Kali services, and chroot mutations. EvilTwin/WPS background scans and chroot operations reserve their work before dispatch, so preparation cannot race a new Wi-Fi session. Existing wireless processes and active interfaces on the same physical radio are also checked. Commands launched independently in a terminal cannot be completely coordinated; finish those operations before using this module.
+DeAuth serializes its own sessions and recovery operations. Existing tabs, custom commands, Kali services, and Chroot Manager retain their independent behavior; DeAuth does not block their navigation or actions. Its preflight checks report existing wireless processes and active interfaces on the same physical radio before changing the adapter. Other tabs, services, and terminal commands can still change the radio or chroot after these checks; finish conflicting work before starting DeAuth, and stop DeAuth before changing its adapter or unmounting Kali.
+
+If recovery needs the original chroot, open Chroot Manager to select and mount it, then return to **DeAuth → Restore interrupted session**. A pending recovery record does not lock other modules. The saved radio state remains available until restoration can be verified.
 
 Internal `wlan0` can use NetHunter's existing QCACLD/Nexmon monitor scripts when detected. Other interfaces use `iw`; internal scripts are never applied to `swlan0` or a USB adapter just because of their name. Failed restoration retains the recovery record for another attempt.
 
@@ -75,7 +77,7 @@ Source paths below are relative to `src/com/offsec/nethunter/`, except resources
 | --- | --- |
 | Navigation and themed screens | `WifiFragment.java`, `WifiTargetDialog.java`, `WifiCaptureDialog.java`, `WifiSessionActivity.java`, `WifiLogFragment.java`, `res/layout/wifi*.xml`, `res/values/strings_wifi.xml` |
 | Foreground lifecycle | `service/WifiSessionService.java`, `wifi/WifiSessionState.java`, `wifi/WifiSessionEngine.java` |
-| Radio/process ownership | `wifi/InterfaceController.java`, `wifi/ChrootRunner.java`, `wifi/WifiSessionGuard.java`, `wifi/PmkidCapturePlan.java`, `tools/pmkid-helper/` |
+| Radio/process ownership | `wifi/InterfaceController.java`, `wifi/ChrootRunner.java`, `wifi/PmkidCapturePlan.java`, `tools/pmkid-helper/` |
 | Capture data | `wifi/WifiScanParser.java`, `wifi/CaptureValidator.java`, `wifi/CaptureRecovery.java`, `wifi/WifiStore.java` |
 | API/jobs | `wifi/OnlineHashCrackClient.java`, `wifi/UploadWorker.java` |
 

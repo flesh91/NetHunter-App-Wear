@@ -1,8 +1,5 @@
 package com.offsec.nethunter;
 
-import com.offsec.nethunter.wifi.WifiSessionGuard;
-import com.offsec.nethunter.wifi.WifiSessionState;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -88,14 +85,14 @@ public class WPSFragment extends Fragment {
         iswatch = sharedpreferences.getBoolean("running_on_wearos", false);
 
         // Enabling wifi in case it's down
-        if (iswatch && WifiSessionGuard.allowMutation(requireContext())) {
+        if (iswatch) {
             //firmware may not even be loaded, so let's enable wearos wifi first, then disable, finally up interface
             ExecutorService wifiExecutor = Executors.newSingleThreadExecutor();
             wifiExecutor.execute(() -> requireActivity().runOnUiThread(() -> {
                 Toast.makeText(requireActivity().getApplicationContext(), "wlan0 enabled successfully", Toast.LENGTH_LONG).show();
                 exe.RunAsRoot(new String[]{"settings put system clockwork_wifi_setting on; ifconfig wlan0 up; settings put system clockwork_wifi_setting off; sleep 2; ifconfig wlan0 up"});
             }));
-        } else if (!iswatch && WifiSessionGuard.allowMutation(requireContext())) exe.RunAsRoot(new String[]{"svc wifi enable"});
+        } else exe.RunAsRoot(new String[]{"svc wifi enable"});
 
         // Interface spinner setup
         ifaceSpinner = rootView.findViewById(R.id.wps_iface_spinner);
@@ -145,7 +142,6 @@ public class WPSFragment extends Fragment {
         // Reset interface
         Button resetifaceButton = rootView.findViewById(R.id.resetinterface);
         resetifaceButton.setOnClickListener(view -> {
-            if (!WifiSessionGuard.allowMutation(requireContext())) return;
             ExecutorService executor = Executors.newSingleThreadExecutor();
             executor.execute(() -> requireActivity().runOnUiThread(() -> {
                 if (iswatch) exe.RunAsRoot(new String[]{"ifconfig wlan0 down; sleep 1 && ifconfig wlan0 up"});
@@ -254,13 +250,11 @@ public class WPSFragment extends Fragment {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (iswatch && getContext() != null && WifiSessionGuard.allowMutation(requireContext()))
+        if (iswatch)
             exe.RunAsRoot(new String[]{"settings put system clockwork_wifi_setting on"});
     }
 
     private void scanWifi() {
-        final WifiSessionState.LegacyOperation operation = WifiSessionGuard.reserveMutation(requireContext());
-        if (operation == null) return;
         final Activity scanActivity = requireActivity();
         final View scanView = getView();
         final String scanInterface = selectedInterface;
@@ -302,7 +296,6 @@ public class WPSFragment extends Fragment {
             } catch (RuntimeException e) {
                 Log.e(TAG, "Wi-Fi scan failed", e);
             } finally {
-                operation.close();
                 executor.shutdown();
             }
         });
@@ -313,7 +306,6 @@ public class WPSFragment extends Fragment {
     ////
 
     public void run_cmd(String cmd) {
-        if (!WifiSessionGuard.allowMutation(activity)) return;
         Intent intent = Bridge.createExecuteIntent("/data/data/com.offsec.nhterm/files/usr/bin/kali", cmd);
         activity.startActivity(intent);
     }
@@ -322,7 +314,6 @@ public class WPSFragment extends Fragment {
     // Helper to route commands through TerminalFragment (saves memory vs external NhTerm)
     private void openTerminalWithCommand(String cmd) {
         if (!isAdded()) return;
-        if (!WifiSessionGuard.allowMutation(requireContext())) return;
         FragmentManager fm = requireActivity().getSupportFragmentManager();
         Fragment term = TerminalFragment.newInstanceWithCommand(R.id.terminal_item, cmd);
         if (fm.isStateSaved()) {

@@ -55,7 +55,6 @@
     <string name="wifi_choose_adapter">Select a wireless adapter first.</string>
     <string name="wifi_busy">Another Wi-Fi operation is running. Wait for it to finish or stop it first.</string>
     <string name="wifi_wait_for_operation">Wait for the current file or adapter operation to finish.</string>
-    <string name="wifi_chroot_busy">Wait for the chroot operation to finish before starting a Wi-Fi session.</string>
     <string name="wifi_hidden_network">Hidden network</string>
     <string name="wifi_network_details">%1$s · Channel %2$d · %3$d dBm\n%4$s · %5$s · %6$s</string>
     <plurals name="wifi_client_count">
@@ -134,7 +133,6 @@
     <string name="wifi_notification_channel">DeAuth sessions</string>
     <string name="wifi_restore">Restore interrupted session</string>
     <string name="wifi_radio_restored">Saved adapter state restored.</string>
-    <string name="wifi_recovery_needed">Open DeAuth and restore the interrupted session before changing the adapter or chroot.</string>
     <string name="wifi_setup">Install Wi-Fi tools</string>
     <string name="wifi_import">Import captures</string>
     <string name="wifi_import_description">CAP, PCAP, or PCAPNG · up to 100 MB per file</string>
