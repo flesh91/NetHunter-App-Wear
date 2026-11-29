@@ -349,10 +349,17 @@ public class KaliGpsServiceFragment extends Fragment implements KaliGPSUpdates.R
                     }
                     exe.RunAsRoot(new String[]{"echo \"" + conf + "\" > " + NhPaths.APP_SD_FILES_PATH + "/kismet_site.conf"});
                     exe.RunAsRoot(new String[]{NhPaths.APP_SCRIPTS_PATH + "/bootkali custom_cmd mv /sdcard/nh_files/kismet_site.conf /etc/kismet/"});
+                    // Launch Kismet right away: it adds GPS coordinates as soon as gpsd has a fix.
+                    // Waiting for the first position meant nothing happened at all indoors/without a fix.
+                    android.app.Activity act = getActivity();
+                    if (act != null) act.runOnUiThread(() -> {
+                        if (gpsTextView != null) gpsTextView.append("Launching kismet in NetHunter Terminal\n");
+                        startKismet(nexmonPrefix);
+                    });
                 });
                 Toast.makeText(requireActivity().getApplicationContext(), "Starting terminal.. Web UI will be available in browser at 127.0.0.1:2501\"", Toast.LENGTH_LONG).show();
-                wantKismet = true;
-                gpsTextView.append("Kismet will launch after next position received.  Waiting...\n");
+                wantKismet = false; // launched directly above
+                gpsTextView.append("Kismet is starting; GPS coordinates are added once a fix is available.\n");
                 gpsTextView.append("*** Web UI will be available in browser at 127.0.0.1:2501 ***\n");
 
                 button_launch_app.setText(R.string.stop_kismet);
