@@ -405,7 +405,9 @@ public class LocationUpdateService extends Service {
     private final OnNmeaMessageListener nmeaMessageListener = (message, timestamp) -> onNmeaMessage(message);
 
     private void onNmeaMessage(String s) {
-        if (!s.startsWith("$GPGGA")) {
+        // Multi-constellation receivers report $GNGGA (or $GLGGA, $GAGGA, ...) instead of $GPGGA
+        boolean isGga = s.length() > 6 && s.startsWith("$G") && s.startsWith("GGA,", 3);
+        if (!isGga) {
             // if we're using the real GPS as our source, go ahead and send these extra information strings to gpsd
             if ("GPS".equals(lastLocationSourcePublished))
                 queueUdpPacket(s);

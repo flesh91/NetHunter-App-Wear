@@ -392,7 +392,7 @@ public class KaliGpsServiceFragment extends Fragment implements KaliGPSUpdates.R
         List<Integer> snrs = new ArrayList<>();
         String[] lines = nmeaSentences.split("\n");
         for (String line : lines) {
-            if (line.startsWith("$GPGSV") || line.startsWith("$GLGSV")) {
+            if (line.length() > 6 && line.startsWith("$G") && line.startsWith("GSV,", 3)) {
                 String[] parts = line.split(",");
                 // SNR is at index 7, 11, 15, 19 for each satellite in the sentence
                 for (int i = 7; i < parts.length; i += 4) {
@@ -500,7 +500,8 @@ public class KaliGpsServiceFragment extends Fragment implements KaliGPSUpdates.R
 
     // Helper method to extract satellite count from NMEA
     private int extractSatelliteCount(String nmeaSentences) {
-        if (nmeaSentences.contains("GPGGA")) {
+        // accept any GNSS talker ID ($GPGGA, $GNGGA, $GLGGA, ...)
+        if (nmeaSentences.matches("(?s).*\\$G[A-Z]GGA,.*")) {
             String[] parts = nmeaSentences.split(",");
             if (parts.length > 7 && parts[7].matches("\\d+")) {
                 return Integer.parseInt(parts[7]);
