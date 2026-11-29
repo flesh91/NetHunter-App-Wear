@@ -87,6 +87,18 @@ public class KaliGpsServiceFragment extends Fragment implements KaliGPSUpdates.R
     private Context context;
     private boolean wantKismet = false;
     private String nexmonPrefix = "";
+    // Qualcomm qcacld internal Wi-Fi: monitor mode is selected with the driver's con_mode module
+    // parameter. The module name varies per device, so resolve the path like isInternalMonitorModeSupported().
+    private static final String QCA_FIND_CON_MODE =
+            "CM=$(ls /sys/module/*/parameters/con_mode 2>/dev/null | head -n 1); ";
+    private static final String QCA_MONITOR_ON = QCA_FIND_CON_MODE +
+            "if [ -n \"$CM\" ] && [ -w \"$CM\" ] && [ \"$(cat \"$CM\")\" != 4 ]; then " +
+            "ip link set wlan0 down; echo 4 > \"$CM\"; sleep 3; ip link set wlan0 up; fi";
+    private static final String QCA_MONITOR_OFF =
+            "for i in $(seq 1 20); do pidof kismet >/dev/null || break; sleep 1; done; " + QCA_FIND_CON_MODE +
+            "if [ -n \"$CM\" ] && [ -w \"$CM\" ] && [ \"$(cat \"$CM\")\" = 4 ]; then " +
+            "ip link set wlan0 down; echo 0 > \"$CM\"; sleep 3; ip link set wlan0 up; " +
+            "cmd wifi set-wifi-enabled enabled; fi";
     private boolean wantHelpView = true;
     private boolean reattachedToRunningService = false;
     private SwitchCompat switch_gps_provider = null;
@@ -329,7 +341,12 @@ public class KaliGpsServiceFragment extends Fragment implements KaliGPSUpdates.R
                         (sdradsbcheckbox != null && sdradsbcheckbox.isChecked() ? "source=rtladsb-0\n" : "") +
                         (mousejackcheckbox != null && mousejackcheckbox.isChecked() ? "source=mousejack:name=nRF,channel_hoprate=100/sec\n" : "");
 
+                final boolean wantQcaMonitor = nexmonPrefix.isEmpty() && wlaniface.equals("source=wlan0\n");
                 executor.execute(() -> {
+                    // internal Qualcomm Wi-Fi: switch wlan0 to monitor mode (no-op elsewhere)
+                    if (wantQcaMonitor) {
+                        exe.RunAsRoot(new String[]{QCA_MONITOR_ON});
+                    }
                     exe.RunAsRoot(new String[]{"echo \"" + conf + "\" > " + NhPaths.APP_SD_FILES_PATH + "/kismet_site.conf"});
                     exe.RunAsRoot(new String[]{NhPaths.APP_SCRIPTS_PATH + "/bootkali custom_cmd mv /sdcard/nh_files/kismet_site.conf /etc/kismet/"});
                 });
@@ -641,6 +658,8 @@ public class KaliGpsServiceFragment extends Fragment implements KaliGPSUpdates.R
         new Thread(() -> {
             try {
                 new ShellExecuter().RunAsRoot(new String[]{"kill -INT `pidof kismet`"});
+                // wait for Kismet to flush its log, then give wlan0 back to Android (managed mode)
+                new ShellExecuter().RunAsRoot(new String[]{QCA_MONITOR_OFF});
             } catch (Throwable t) { /* ignore */ }
             if (_act != null) {
                 _act.runOnUiThread(() -> {
