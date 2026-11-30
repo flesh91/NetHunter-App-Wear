@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Nethunter" parent="@style/Theme.Material3.Dark">
+    <!-- Compact toolbar title for the watch -->
+    <style name="WatchToolbarTitle" parent="@style/TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+
+    <style name="Theme.Nethunter" parent="@style/Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
@@ -55,6 +61,7 @@
     </style>
 
     <style name="DialogStyle" parent="@style/MaterialAlertDialog.Material3">
+        <item name="alertDialogStyle">@style/WatchAlertDialog</item>
         <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
         <item name="android:windowExitAnimation">@android:anim/fade_out</item>
         <item name="colorPrimary">#547383</item>
@@ -67,6 +74,7 @@
     </style>
 
     <style name="DialogStyleCompat" parent="@style/ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="alertDialogStyle">@style/WatchAlertDialog</item>
         <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
         <item name="android:windowExitAnimation">@android:anim/fade_out</item>
         <item name="colorPrimary">#547383</item>
@@ -319,4 +327,23 @@
     <color name="settings_accent_color">#00BCD4</color>
     <color name="settings_font_color">#000000</color>
 
+    <!-- watch: compact action buttons that fit three across inside the circle -->
+    <style name="WatchSmallButton" parent="@style/Widget.Material3.Button.TonalButton">
+        <item name="android:textSize">12sp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:insetBottom">2dp</item>
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:layout_marginBottom">1dp</item>
+    </style>
+    <!-- watch: keep dialogs inside the round screen -->
+    <style name="WatchAlertDialog" parent="@style/MaterialAlertDialog.Material3">
+        <item name="backgroundInsetStart">26dp</item>
+        <item name="backgroundInsetEnd">26dp</item>
+        <item name="backgroundInsetTop">34dp</item>
+        <item name="backgroundInsetBottom">34dp</item>
+    </style>
 </resources>

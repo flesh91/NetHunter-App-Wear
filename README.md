@@ -1,72 +1,65 @@
-# NetHunter App (for Android)
+# NetHunter App for Wear OS
 
-This is the next-gen [Kali NetHunter application](http://store.nethunter.com/packages/com.offsec.nethunter/), which acts as an installer, updater, and interface for the [Kali Linux chroot](https://gitlab.com/kalilinux/nethunter/build-scripts/kali-nethunter-rootfs).
+**English** | [Українська](README.ua.md)
 
-## Setting up Android Studio
+A fork of the [Kali NetHunter app](https://gitlab.com/kalilinux/nethunter/apps/kali-nethunter-app)
+(`com.offsec.nethunter`) adapted for round watch screens. Made for and tested on the Mobvoi
+**TicWatch Pro 5** (466×466).
 
-You may want to build a version of the Kali NetHunter application for testing or own peace of mind.
+![Home, section menu, Kali Services](docs/screenshots/hero.png)
 
-Here's a quick guide on getting started.
+## What is different from the phone version
 
-Download [Android Studio](https://developer.android.com/studio)
+- **No rectangular toolbar.** The section title is centred at the top, with a ☰ button above it.
+  The title, options menus and the rest of the app keep working through a hidden toolbar.
+- **Section menu from the top.** ☰ drops the menu down as a full-screen sheet instead of a side
+  drawer (the button turns into ⌃ to close it; back or a swipe also closes it). The item in the
+  middle of the screen is full size and highlighted, items towards the edges shrink and fade, as in
+  Wear OS. The section options ("Settings") are the last item of this menu.
+- **Crown scrolling** with a haptic tick, in the menu and in every section.
+- **Layouts fitted to the circle**: Home, Kali Chroot Manager, Kali Services, Custom Commands and
+  the other sections keep their content inside the round screen; lists scale towards the centre.
+- **Always-on screen.** The app has no ambient mode of its own, so Wear OS used to draw a stock clock
+  over a blurred copy of the app when the watch dimmed. Now the watch face's own always-on mode is
+  shown instead, and waking the watch (within 5 minutes) brings NetHunter back.
+- Portrait only (no rotation on tilt); background service starts survive the screen dozing during
+  the root checks.
 
-Launch to welcome screen
+![Kali Chroot Manager](docs/screenshots/chroot.png)
 
-- Configure -> SDK Manager -> Launch Standalone SDK Manager
+## Install
 
-Select:
+1. Download `NetHunter-Wear-*.apk` from [Releases](../../releases).
+2. If the Store build of the NetHunter app is installed, uninstall it first
+   (`adb uninstall com.offsec.nethunter`): this build is signed with a different key.
+3. `adb install NetHunter-Wear-2026.3.1.apk`, start it and grant root.
 
-- [ ] SDK Tools
-- [ ] SDK Platform-tools
-- [ ] SDK Build-tools
-- [ ] Android 6.0 (API 23) or latest
+The app needs a rooted watch with the Kali chroot, see
+[ticwatch-pro5-nethunter](https://github.com/flesh91/ticwatch-pro5-nethunter).
 
-Install then accept the license. Once you have the SDK you may need to update it in the future but are good to go for now. Now we need to go back to welcome screen and download the Kali NetHunter application source files:
+**Signing.** Upstream debug builds are signed with `nethunter-debug.jks`, a key whose password is in
+the public repository. Anyone could sign an "update" with it and inherit the app's root grant.
+The release APKs here are signed with a private key instead.
 
-Checkout the project from version control -> Git =>
+## Build
 
-```plaintext
-Gitlab Repository Url: https://gitlab.com/kalilinux/nethunter/apps/kali-nethunter-app.git
-Parent Directory: [where you want to store files]
-Directory Name:[nethunter-app]
+```bash
+./gradlew assembleRelease
 ```
 
-This should load your new project.
+The release APK is unsigned; sign it with your own key (`zipalign` + `apksigner`).
 
-## Building in Android Studio
+## Related
 
-When you first launch the program you may need to sync Gradle with your project. I usually use the icon with the green circle and down arrow in icon bar but you may also use File > Sync. Assuming you have no errors, you can easily build a test application.
+- [ticwatch-pro5-nethunter](https://github.com/flesh91/ticwatch-pro5-nethunter): Kali NetHunter on the
+  TicWatch Pro 5 (Wi-Fi monitor mode and injection, Bluetooth, the Kali chroot).
+- [NetHunter-Terminal-Wear](https://github.com/flesh91/NetHunter-Terminal-Wear): the NetHunter terminal
+  adapted for the round screen.
+- [NetHunter-WatchFace](https://github.com/flesh91/NetHunter-WatchFace): a matching watch face; its
+  always-on mode is what shows while NetHunter is open.
 
-## Running your application
+## License
 
-If your device is connected to your computer then you can click Run > Run 'nethunter app' then click on your device. The emulator is not going to give you accurate results so its best to test only on the device. If you want an APK go to Build > Build apk.
-
-## Structure of Application
-
-A brief rundown of the files and folders:
-
-```plaintext
-androidwversionmanager   <-- The app updater
-nethunter-app
-  manifests
-    AndroidManifest.xml  <-- Manages permissions among other things
-  java
-    com.offsec.nethunter <-- Contains the source for application
-      GPS                <-- Handles NMEA data for chroot GPS
-      updateReceiver     <-- For "run at boot service"
-      service            <-- For "run at boot service"
-      utils              <-- Misc system variables and shell executer. Controls Nethunter paths also
-    res
-      drawable           <-- Icons and pictures
-      layout             <-- The "gui" for each section of the app
-      menu               <-- Small menus
-      values             <-- Contains strings or "text" used by application
-    assets
-      etc.init.d         <-- Startup scripts
-      files
-      nh_files           <-- Copied to sdcard
-        configs          <-- Config files used by apps
-        duckscripts      <-- Some default ducky scripts
-        modules          <-- Mainly used by duckhunter. Contains keyseed.py which does all the HID work
-      scripts            <-- This is what launches chroot (bootkali) and checks services
-```
+GPL-2.0, as upstream ([LICENSE](LICENSE)). The original README is kept in
+[README.upstream.md](README.upstream.md). Kali Linux and Kali NetHunter are trademarks of OffSec;
+this is an unofficial community fork.

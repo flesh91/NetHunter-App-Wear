@@ -100,6 +100,7 @@
             android:name=".AppNavHomeActivity"
             android:configChanges="orientation|keyboardHidden|screenSize|keyboard"
             android:launchMode="singleTop"
+            android:screenOrientation="nosensor"
             android:theme="@style/Theme.Nethunter"
             android:exported="true">
             <intent-filter android:label="@string/app_nav_home_label">
@@ -121,6 +122,7 @@
         <activity
             android:name=".EditSourceActivity"
             android:label="Edit Source"
+            android:screenOrientation="nosensor"
             android:theme="@style/Theme.Nethunter"
             android:windowSoftInputMode="stateHidden">
             <meta-data
