@@ -22,6 +22,10 @@ A fork of the [Kali NetHunter app](https://gitlab.com/kalilinux/nethunter/apps/k
 - **Always-on screen.** The app has no ambient mode of its own, so Wear OS used to draw a stock clock
   over a blurred copy of the app when the watch dimmed. Now the watch face's own always-on mode is
   shown instead, and waking the watch (within 5 minutes) brings NetHunter back.
+- **Wardriving** has its own round layout: satellites and signal on top, the switches, both
+  interfaces in one row, the Kismet button and the GPS log.
+- **Background logo fitted to the screen**: the faint NetHunter dragon behind the sections is shown
+  whole inside the circle instead of only a part of it.
 - Portrait only (no rotation on tilt); background service starts survive the screen dozing during
   the root checks.
 
@@ -32,7 +36,8 @@ A fork of the [Kali NetHunter app](https://gitlab.com/kalilinux/nethunter/apps/k
 1. Download `NetHunter-Wear-*.apk` from [Releases](../../releases).
 2. If the Store build of the NetHunter app is installed, uninstall it first
    (`adb uninstall com.offsec.nethunter`): this build is signed with a different key.
-3. `adb install NetHunter-Wear-2026.3.1.apk`, start it and grant root.
+3. `adb install NetHunter-Wear-*.apk`, start it and grant root. To update an earlier release from
+   here, `adb install -r` keeps the app data (same key).
 
 The app needs a rooted watch with the Kali chroot, see
 [ticwatch-pro5-nethunter](https://github.com/flesh91/ticwatch-pro5-nethunter).
