@@ -334,6 +334,11 @@
     <color name="settings_accent_color">#00BCD4</color>
     <color name="settings_font_color">#000000</color>
 
+    <!-- watch: small floating label of the narrow side-by-side fields (Wardriving) -->
+    <style name="WatchHintText" parent="@style/TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">11sp</item>
+    </style>
+
     <!-- watch: compact action buttons that fit three across inside the circle -->
     <style name="WatchSmallButton" parent="@style/Widget.Material3.Button.TonalButton">
         <item name="android:textSize">12sp</item>

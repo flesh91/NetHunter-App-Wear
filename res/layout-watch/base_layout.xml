@@ -4,14 +4,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Faint full-bleed background -->
+    <!-- Faint background logo, scaled to fit inside the round screen: on watches the
+         drawable is the logo alone (drawable-watch-mdpi), and the padding keeps its
+         corners within the circle -->
     <androidx.appcompat.widget.AppCompatImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:padding="30dp"
         android:alpha="0.05"
         android:contentDescription="@string/app_name"
         android:src="@drawable/kali_newnh"
-        android:scaleType="center" />
+        android:scaleType="fitCenter" />
 
     <!-- Watch: content inset for the round screen, top controls on the arc -->
     <FrameLayout
