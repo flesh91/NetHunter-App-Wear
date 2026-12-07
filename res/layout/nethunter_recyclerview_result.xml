@@ -8,6 +8,5 @@
         android:id="@+id/f_nethunter_item_result_tv"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textSize="13sp"
-        android:gravity="center" />
+        android:textSize="14sp" />
 </LinearLayout>

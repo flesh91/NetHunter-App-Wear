@@ -115,54 +115,67 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Watch (Wear OS): round-screen layouts come from res/layout-watch; they carry their own
+        // toolbar, so the window action bar goes, and the screen does not rotate on tilt.
+        watchUi = com.offsec.nethunter.utils.WatchUi.isWatch(this);
+        if (watchUi) {
+            setTheme(R.style.Theme_Nethunter_Watch);
+            setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_NOSENSOR);
+        }
         super.onCreate(savedInstanceState);
-        // Watch: the app has no ambient (AOD) mode of its own, so Wear OS drew a stock clock over it
-        // when the screen dozed. Go to the watch face instead, so its own AOD shows.
-        // When the screen comes back on soon after, bring the app back to the front, so waking the
-        // watch returns to NetHunter (like stock Wear OS) instead of leaving the user on the face.
-        // A background app may not start activities itself, so this goes through root `am start`.
-        screenOffReceiver = new android.content.BroadcastReceiver() {
-            @Override public void onReceive(Context c, Intent i) {
-                if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
-                    if (isFinishing() || !hasWindowFocusAtScreenOff()) return;
-                    steppedAsideAt = android.os.SystemClock.elapsedRealtime();
-                    // Wear has just put its stock "ambient lite" clock over us and is about to
-                    // pin NetHunter as the task to auto-resume. Bring the watch face (Wear's home)
-                    // up at once: within that short window SysUI re-checks the top task, sees
-                    // home and shows the watch face's own AOD instead. Moving our task back alone
-                    // would expose whatever app was open behind NetHunter. Waking brings us back
-                    // below (SCREEN_ON).
-                    try {
-                        startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    } catch (Exception e) {
-                        new Thread(() -> new com.offsec.nethunter.utils.ShellExecuter().RunAsRoot(
-                                "am start -a android.intent.action.MAIN -c android.intent.category.HOME")).start();
-                    }
-                } else if (Intent.ACTION_SCREEN_ON.equals(i.getAction()) && steppedAsideAt > 0) {
-                    long away = android.os.SystemClock.elapsedRealtime() - steppedAsideAt;
-                    steppedAsideAt = 0;
-                    if (away < 5 * 60 * 1000L) {
-                        new Thread(() -> new com.offsec.nethunter.utils.ShellExecuter().RunAsRoot(
-                                "am start --activity-reorder-to-front -n " + getPackageName() + "/" + AppNavHomeActivity.class.getName()))
-                                .start();
+        if (watchUi) {
+            // Watch: the app has no ambient (AOD) mode of its own, so Wear OS drew a stock clock over it
+            // when the screen dozed. Go to the watch face instead, so its own AOD shows.
+            // When the screen comes back on soon after, bring the app back to the front, so waking the
+            // watch returns to NetHunter (like stock Wear OS) instead of leaving the user on the face.
+            // Stepping aside starts the home screen at once (root `am start` as a fallback); coming
+            // back goes through root `am start`, as a background app may not start activities itself.
+            screenOffReceiver = new android.content.BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent i) {
+                    if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                        if (isFinishing() || !hasWindowFocusAtScreenOff()) return;
+                        steppedAsideAt = android.os.SystemClock.elapsedRealtime();
+                        // Wear has just put its stock "ambient lite" clock over us and is about to
+                        // pin NetHunter as the task to auto-resume. Bring the watch face (Wear's home)
+                        // up at once: within that short window SysUI re-checks the top task, sees
+                        // home and shows the watch face's own AOD instead. Moving our task back alone
+                        // would expose whatever app was open behind NetHunter. Waking brings us back
+                        // below (SCREEN_ON).
+                        try {
+                            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Exception e) {
+                            new Thread(() -> new com.offsec.nethunter.utils.ShellExecuter().RunAsRoot(
+                                    "am start -a android.intent.action.MAIN -c android.intent.category.HOME")).start();
+                        }
+                    } else if (Intent.ACTION_SCREEN_ON.equals(i.getAction()) && steppedAsideAt > 0) {
+                        long away = android.os.SystemClock.elapsedRealtime() - steppedAsideAt;
+                        steppedAsideAt = 0;
+                        if (away < 5 * 60 * 1000L) {
+                            new Thread(() -> new com.offsec.nethunter.utils.ShellExecuter().RunAsRoot(
+                                    "am start --activity-reorder-to-front -n " + getPackageName() + "/" + AppNavHomeActivity.class.getName()))
+                                    .start();
+                        }
                     }
                 }
-            }
-        };
-        android.content.IntentFilter screenFilter = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
-        screenFilter.addAction(Intent.ACTION_SCREEN_ON);
-        registerReceiver(screenOffReceiver, screenFilter);
-        // Watch: fit every section's view to the round screen as it is created
-        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
-                new FragmentManager.FragmentLifecycleCallbacks() {
-                    @Override
-                    public void onFragmentViewCreated(@NonNull FragmentManager fm, @NonNull androidx.fragment.app.Fragment f,
-                                                      @NonNull View v, @Nullable Bundle state) {
-                        com.offsec.nethunter.utils.WatchUi.adapt(v);
-                        if (f instanceof BTFragment) com.offsec.nethunter.utils.WatchUi.adaptForm(v);
-                    }
-                }, true);
+            };
+            android.content.IntentFilter screenFilter = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
+            screenFilter.addAction(Intent.ACTION_SCREEN_ON);
+            registerReceiver(screenOffReceiver, screenFilter);
+            // Watch: fit every section's view to the round screen as it is created
+            getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                    new FragmentManager.FragmentLifecycleCallbacks() {
+                        @Override
+                        public void onFragmentViewCreated(@NonNull FragmentManager fm, @NonNull androidx.fragment.app.Fragment f,
+                                                          @NonNull View v, @Nullable Bundle state) {
+                            com.offsec.nethunter.utils.WatchUi.adapt(v);
+                            if (f instanceof BTFragment) com.offsec.nethunter.utils.WatchUi.adaptForm(v);
+                        }
+                    }, true);
+        }
+
+        desiredFragment = getIntent().getBooleanExtra("open_wifi", false)
+                ? R.id.wifi_item : getIntent().getIntExtra("menuFragment", -1);
 
         context = getApplicationContext();
         nfcAdapter = NfcAdapter.getDefaultAdapter(this);
@@ -183,7 +196,7 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
             @Override
             public void handleOnBackPressed() {
                 // watch: back / swipe-to-dismiss first slides the menu sheet up
-                if (mDrawerLayout != null && mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
+                if (watchUi && mDrawerLayout != null && mDrawerLayout.isDrawerOpen(GravityCompat.START)) {
                     mDrawerLayout.closeDrawers();
                     return;
                 }
@@ -381,11 +394,6 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
             permissionWaitThread.start();
         }
 
-        int menuFragment = getIntent().getIntExtra("menuFragment", -1);
-        if (menuFragment != -1) {
-            Log.d(TAG, "menuFragment = " + menuFragment);
-            desiredFragment = menuFragment;
-        }
     }
 
     @Override
@@ -568,6 +576,12 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
 
         if (intent == null) return;
 
+        if (intent.getBooleanExtra("open_wifi", false)) {
+            setIntent(intent);
+            if (rootViewInitialized) openWifiScreen();
+            else desiredFragment = R.id.wifi_item;
+        }
+
         String action = intent.getAction();
         if (NfcAdapter.ACTION_TAG_DISCOVERED.equals(action) ||
                 NfcAdapter.ACTION_TECH_DISCOVERED.equals(action) ||
@@ -630,9 +644,11 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         }
 
         // Watch: use an in-layout Toolbar so the top controls sit inside the round screen
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        if (toolbar != null) setSupportActionBar(toolbar);
-        setupWatchChrome(toolbar);
+        if (watchUi) {
+            Toolbar toolbar = findViewById(R.id.toolbar);
+            if (toolbar != null) setSupportActionBar(toolbar);
+            setupWatchChrome(toolbar);
+        }
 
         // Action bar
         ActionBar ab = getSupportActionBar();
@@ -645,7 +661,7 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         getWindow().setStatusBarColor(safeGetColor(R.color.darkTitle, 0xFF121212));
 
         // Snowfall enable 2/2
-        prefs.edit().putBoolean("snowfall_enabled", false).apply();
+        //prefs.edit().putBoolean("snowfall_enabled", false).apply();
 
         // inapp term enable
         Boolean inappterm;
@@ -677,6 +693,9 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         } else {
             snowfall = prefs.getBoolean("snowfall_enabled", true);
         }
+
+        // watch: "Settings" at the end of the section menu stands in for the overflow button
+        navigationView.getMenu().setGroupVisible(R.id.watchSettingsGroup, iswatch);
 
         View SnowfallView = findViewById(R.id.snowfall);
         if (SnowfallView != null) {
@@ -728,7 +747,7 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         }
 
         // Enable chroot-dependent group
-        navigationView.getMenu().setGroupEnabled(R.id.chrootDependentGroup, true);
+        setChrootMenuEnabled(true);
 
         // Check for protocol-id issue
         String protocol_id;
@@ -775,13 +794,16 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         }
 
         if (desiredFragment != -1) {
-            MenuItem wanted = navigationView.getMenu().findItem(desiredFragment);
-            if (wanted != null && wanted.getTitle() != null) {
-                mTitle = wanted.getTitle();
-                titles.push(mTitle.toString());
-                restoreActionBar();
+            if (desiredFragment == R.id.wifi_item) openWifiScreen();
+            else {
+                MenuItem wanted = navigationView.getMenu().findItem(desiredFragment);
+                if (watchUi && wanted != null && wanted.getTitle() != null) {
+                    mTitle = wanted.getTitle();
+                    titles.push(mTitle.toString());
+                    restoreActionBar();
+                }
+                changeDrawer(desiredFragment);
             }
-            changeDrawer(desiredFragment);
             desiredFragment = -1;
         }
     }
@@ -873,6 +895,28 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
                 });
     }
 
+    private void openWifiScreen() {
+        mTitle = getString(R.string.wifi_title);
+        boolean alreadyOpen = getSupportFragmentManager().findFragmentById(R.id.container) instanceof WifiFragment;
+        if (!alreadyOpen) titles.push(mTitle.toString());
+        if (lastSelectedMenuItem != null) lastSelectedMenuItem.setChecked(false);
+        if (navigationView != null) {
+            lastSelectedMenuItem = navigationView.getMenu().findItem(R.id.wifi_item);
+            if (lastSelectedMenuItem != null) lastSelectedMenuItem.setChecked(true);
+        }
+        if (!alreadyOpen) changeDrawer(R.id.wifi_item);
+        else ((WifiFragment) getSupportFragmentManager().findFragmentById(R.id.container)).showRequestedTab();
+        mDrawerLayout.closeDrawers();
+        restoreActionBar();
+    }
+
+    private void setChrootMenuEnabled(boolean enabled) {
+        Menu menu = navigationView.getMenu();
+        menu.setGroupEnabled(R.id.chrootDependentGroup, enabled);
+        // Its historical drawer position is in this group; library/uploads need no chroot.
+        menu.findItem(R.id.wifi_item).setEnabled(true);
+    }
+
     private void changeDrawer(int itemId) {
         FragmentManager fragmentManager = getSupportFragmentManager();
         if (itemId == R.id.nethunter_item) {
@@ -890,7 +934,9 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         } else if (itemId == R.id.duckhunter_item) {
             changeFragment(fragmentManager, com.offsec.nethunter.DuckHunterFragment.newInstance(itemId));
         } else if (itemId == R.id.eviltwin_item) {
-    changeFragment(fragmentManager, new EvilTwinFragment());
+            changeFragment(fragmentManager, new EvilTwinFragment());
+        } else if (itemId == R.id.wifi_item) {
+            changeFragment(fragmentManager, WifiFragment.newInstance(itemId));
         } else if (itemId == R.id.usbarsenal_item) {
             if (exe.RunAsRootReturnValue("ls /config/usb_gadget/g1") == 0) {
                 changeFragment(fragmentManager, USBArsenalFragment.newInstance(itemId));
@@ -943,6 +989,7 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
     }
 
     // ---- Watch (round screen) chrome -------------------------------------------
+    private boolean watchUi;
     private Toolbar watchToolbar;
     private android.content.BroadcastReceiver screenOffReceiver;
     private long steppedAsideAt = 0;
@@ -961,8 +1008,8 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
         CharSequence section = mTitle != null ? mTitle : "NetHunter";
         // let the drawer finish closing before the full-screen list appears
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (!com.offsec.nethunter.utils.WatchUi.showMenu(this, m, section + " · Settings")) {
-                Toast.makeText(this, "No settings for " + section, Toast.LENGTH_SHORT).show();
+            if (!com.offsec.nethunter.utils.WatchUi.showMenu(this, m, getString(R.string.watch_section_settings, section))) {
+                Toast.makeText(this, getString(R.string.watch_no_settings, section), Toast.LENGTH_SHORT).show();
             }
         }, 250);
     }
@@ -1017,7 +1064,7 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
     // Watch: the crown scrolls the open drawer, otherwise the current section.
     @Override
     public boolean dispatchGenericMotionEvent(android.view.MotionEvent ev) {
-        if (com.offsec.nethunter.utils.WatchUi.isRotary(ev)) {
+        if (watchUi && com.offsec.nethunter.utils.WatchUi.isRotary(ev)) {
             View root = (mDrawerLayout != null && mDrawerLayout.isDrawerOpen(GravityCompat.START))
                     ? navigationView : findViewById(R.id.container);
             View target = com.offsec.nethunter.utils.WatchUi.findScrollable(root);
@@ -1123,12 +1170,13 @@ public class AppNavHomeActivity extends AppCompatActivity implements KaliGPSUpda
                     case CHECKCHROOT:
                         try{
                             if (intent.getBooleanExtra("ENABLEFRAGMENT", false)){
-                                navigationView.getMenu().setGroupEnabled(R.id.chrootDependentGroup, true);
+                                setChrootMenuEnabled(true);
                             } else {
-                                navigationView.getMenu().setGroupEnabled(R.id.chrootDependentGroup, false);
+                                setChrootMenuEnabled(false);
                                 if (lastSelectedMenuItem != null &&
                                     lastSelectedMenuItem.getItemId() != R.id.nethunter_item &&
-                                    lastSelectedMenuItem.getItemId() != R.id.createchroot_item) {
+                                    lastSelectedMenuItem.getItemId() != R.id.createchroot_item &&
+                                    lastSelectedMenuItem.getItemId() != R.id.wifi_item) {
                                     FragmentManager fragmentManager = getSupportFragmentManager();
                                     changeFragment(fragmentManager, NetHunterFragment.newInstance(R.id.nethunter_item));
                                 }

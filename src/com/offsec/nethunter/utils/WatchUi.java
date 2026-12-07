@@ -32,6 +32,11 @@ import java.util.List;
 public final class WatchUi {
     private WatchUi() {}
 
+    /** True on Wear OS watches: everything in this class is only used there. */
+    public static boolean isWatch(android.content.Context c) {
+        return c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_WATCH);
+    }
+
     public static boolean isRotary(MotionEvent ev) {
         return ev.getAction() == MotionEvent.ACTION_SCROLL
                 && ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER);
@@ -311,8 +316,10 @@ public final class WatchUi {
             float max = (v instanceof android.widget.Button) ? MAX_BUTTON_SP : MAX_TEXT_SP;
             if (t.getTextSize() / sd > max + 0.5f) t.setTextSize(TypedValue.COMPLEX_UNIT_SP, max);
         }
-        boolean vList = v instanceof android.widget.ScrollView
-                || v instanceof androidx.core.widget.NestedScrollView
+        // a scroller inside another one (e.g. a log box in a scrolling section) is not the list:
+        // only the outer one gets the focus effect and the scroll tail
+        boolean vList = ((v instanceof android.widget.ScrollView
+                || v instanceof androidx.core.widget.NestedScrollView) && !hasScrollingAncestor(v))
                 || v instanceof AbsListView
                 || (v instanceof androidx.recyclerview.widget.RecyclerView && !(v.getParent() instanceof androidx.core.widget.NestedScrollView)
                     && !(v.getParent() instanceof androidx.viewpager2.widget.ViewPager2)   // pager pages, not a list
